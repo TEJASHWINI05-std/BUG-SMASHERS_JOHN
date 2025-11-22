@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Select Course & Skills</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/natural@5.2.0/natural.js"></script>
+<style>
+body {font-family: Arial; background:#f5f5f5;}
+.container {max-width:900px; margin:auto; background:#fff; padding:20px; border-radius:10px; box-shadow:0 2px 10px rgba(0,0,0,0.1);}
+h2 {color:#333; margin-bottom:20px;}
+.course-btn, .branch-btn {
+    padding:10px 20px; margin:5px; background:#4b79a1; color:#fff; border:none; border-radius:6px; cursor:pointer; font-size:14px; transition:0.3s;
+}
+.course-btn:hover, .branch-btn:hover {background:#2c5aa0; transform:scale(1.05);}
+.submit-btn {
+    padding:12px 30px; margin-top:15px; background:#27ae60; color:#fff; border:none; border-radius:6px; cursor:pointer; font-size:16px; font-weight:bold; transition:0.3s;
+}
+.submit-btn:hover {background:#1e8449; transform:scale(1.05);}
+#branches, #skillBox {display:none;}
+#skillBox label {display:block; margin:8px 0; font-size:15px;}
+#skillBox input[type="checkbox"] {margin-right:8px; cursor:pointer;}
+.apply-btn {
+    padding:12px 25px; background:#3498db; color:#fff; border:none; border-radius:6px; cursor:pointer; font-size:16px; font-weight:bold; transition:0.3s;
+}
+.apply-btn:hover {background:#2980b9; transform:scale(1.05);}
+.job-card {
+    background:#fff; padding:15px; margin:10px 0; border-left:4px solid #3498db; border-radius:6px; box-shadow:0 2px 5px rgba(0,0,0,0.1);
+}
+.job-card h4 {margin:0 0 5px 0; color:#2c3e50;}
+.job-card p {margin:5px 0; font-size:13px; color:#7f8c8d;}
+.job-card .apply-job-btn {
+    padding:8px 15px; background:#27ae60; color:#fff; border:none; border-radius:4px; cursor:pointer; font-size:13px; margin-top:10px;
+}
+.job-card .apply-job-btn:hover {background:#1e8449;}
+</style>
+<!-- Modal styles inserted below -->
+<style>
+/* Application modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center}
+.modal{background:#fff;max-width:600px;width:90%;border-radius:8px;padding:20px;box-shadow:0 8px 30px rgba(0,0,0,0.2)}
+.modal h3{margin-top:0}
+.modal .form-row{display:flex;gap:10px;margin-bottom:10px}
+.modal label{font-size:13px;color:#333}
+.modal input[type="text"], .modal input[type="email"], .modal select, .modal textarea{width:100%;padding:8px;border:1px solid #ddd;border-radius:4px}
+.modal input[type="file"]{padding:6px}
+.modal .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}
+.modal .btn{padding:8px 14px;border-radius:6px;border:none;cursor:pointer}
+.modal .btn-primary{background:#27ae60;color:#fff}
+.modal .btn-secondary{background:#bdc3c7;color:#fff}
+.modal .small-note{font-size:12px;color:#666;margin-top:8px}
+</style>
+
+</head>
+
+<body>
+<div class="container">
+<h2>Select Your Course</h2>
+
+<div id="courseCategories"></div>
+<div id="branches"></div>
+<div id="skillBox"></div>
+
+<div id="trendingSection" style="display:none; margin-top:30px;">
+    <h2>📊 Your Selected Skills - Market Trending Status</h2>
+    <canvas id="trendingChart" width="400" height="200"></canvas>
+    <p id="noTrendingMsg" style="display:none; color:#e74c3c; font-size:16px; margin-top:20px;">
+        ℹ️ The skills you selected are not yet in our trending database, but they're valuable to learn!
+    </p>
+    
+    <div id="jobApplySection" style="margin-top:30px; padding:20px; background:#ecf0f1; border-radius:10px;">
+        <h3>🎯 Ready to Apply for Jobs?</h3>
+        <p style="font-size:15px; color:#2c3e50; margin:10px 0;">
+            Your selected skills match the current market demands. Start applying for relevant job positions now!
+        </p>
+        <div id="jobListings" style="margin-top:15px;">
+            <!-- Job listings will be populated here -->
+        </div>
+        <button class="apply-btn" onclick="viewAllJobs()">View All Job Openings →</button>
+    </div>
+
+    <div id="nlpAnalysisSection" style="margin-top:30px; padding:20px; background:#e8f8f5; border-radius:10px; display:none;">
+        <h3>🤖 AI-Powered Insights (NLP Analysis)</h3>
+        <div id="nlpInsights" style="margin-top:15px; line-height:1.8;">
+            <!-- NLP insights will be populated here -->
+        </div>
+    </div>
+</div>
+</div>
+
+<script>
+const COURSE_STRUCTURE = {
+    "BE": {
+        "Computer Science": {
+            "Programming": ["Python", "Java", "C++", "JavaScript"],
+            "Web Development": ["HTML", "CSS", "JavaScript", "React", "Node.js"],
+            "Data & AI": ["ML Basics", "Data Analysis", "TensorFlow", "Deep Learning"],
+            "Cloud Computing": ["AWS", "Azure", "Google Cloud"]
+        },
+        "Electronics": {
+            "Digital Design": ["VHDL", "Verilog"],
+            "Embedded Systems": ["Arduino", "Raspberry Pi", "C"],
+            "Microprocessors": ["8086", "ARM Architecture"]
+        }
+    },
+    "BCA": {
+        "Data Science": {
+            "Core": ["Python", "Statistics", "SQL"],
+            "Analytics": ["Tableau", "Power BI", "Excel"],
+            "Big Data": ["Hadoop", "Spark"]
+        },
+        "Web Development": {
+            "Frontend": ["React", "Vue.js", "Angular"],
+            "Backend": ["Node.js", "Python Django", "Java Spring"]
+        }
+    },
+    "B.Tech IT": {
+        "Cybersecurity": {
+            "Security Basics": ["Networking", "Cryptography", "Ethical Hacking"],
+            "Tools": ["Metasploit", "Wireshark", "Burp Suite"]
+        },
+        "DevOps": {
+            "Tools": ["Docker", "Kubernetes", "Jenkins"],
+            "Scripting": ["Bash", "Python", "PowerShell"]
+        }
+    }
+};
+
+// Trending skills data
+const TRENDING_SKILLS = {
+    "Python": 95,
+    "JavaScript": 88,
+    "AWS": 82,
+    "Docker": 80,
+    "React": 85,
+    "SQL": 78,
+    "Java": 75,
+    "Kubernetes": 79,
+    "Data Analysis": 81,
+    "Machine Learning": 87
+};
+
+let trendingChart = null;
+
+// Job listings database
+const JOB_LISTINGS = [
+    {id: 1, title: "Python Developer", company: "TechCorp", location: "Bangalore", salary: "₹8-12 LPA", skills: ["Python", "Django"], experience: "0-2 years"},
+    {id: 2, title: "JavaScript Developer", company: "WebSolutions", location: "Hyderabad", salary: "₹7-10 LPA", skills: ["JavaScript", "React"], experience: "1-3 years"},
+    {id: 3, title: "AWS Cloud Engineer", company: "CloudTech", location: "Mumbai", salary: "₹12-15 LPA", skills: ["AWS", "Docker"], experience: "2-4 years"},
+    {id: 4, title: "Data Analyst", company: "DataInsights", location: "Pune", salary: "₹6-9 LPA", skills: ["Data Analysis", "SQL"], experience: "0-2 years"},
+    {id: 5, title: "Machine Learning Engineer", company: "AIInnovate", location: "Bangalore", salary: "₹15-20 LPA", skills: ["Machine Learning", "Python"], experience: "2-5 years"},
+    {id: 6, title: "Java Backend Developer", company: "EnterpriseSoft", location: "Delhi", salary: "₹9-13 LPA", skills: ["Java", "SQL"], experience: "1-3 years"},
+    {id: 7, title: "DevOps Engineer", company: "InfraTech", location: "Bangalore", salary: "₹11-16 LPA", skills: ["Docker", "Kubernetes"], experience: "2-4 years"},
+    {id: 8, title: "React Frontend Developer", company: "UIDesigns", location: "Gurgaon", salary: "₹8-12 LPA", skills: ["React", "JavaScript"], experience: "1-3 years"}
+];
+
+// Load course buttons
+const courseDiv = document.getElementById("courseCategories");
+for(let course in COURSE_STRUCTURE){
+    const btn = document.createElement("button");
+    btn.className = "course-btn";
+    btn.textContent = course;
+    btn.onclick = ()=> showBranches(course);
+    courseDiv.appendChild(btn);
+}
+
+function showBranches(course){
+    const branchDiv = document.getElementById("branches");
+    branchDiv.innerHTML = "";
+    branchDiv.style.display = "block";
+
+    Object.keys(COURSE_STRUCTURE[course]).forEach(branch=>{
+        const btn = document.createElement("button");
+        btn.className = "branch-btn";
+        btn.textContent = branch;
+        btn.onclick = ()=> showSkills(course, branch);
+        branchDiv.appendChild(btn);
+    });
+}
+
+function showSkills(course, branch){
+    const box = document.getElementById("skillBox");
+    box.innerHTML = "";
+    box.style.display = "block";
+
+    const skillCat = COURSE_STRUCTURE[course][branch];
+
+    for(let cat in skillCat){
+        box.innerHTML += `<h3>${cat}</h3>`;
+        skillCat[cat].forEach(skill=>{
+            box.innerHTML += `<label>
+                <input type="checkbox" value="${skill}"> ${skill}
+            </label><br>`;
+        });
+    }
+
+    box.innerHTML += `<button class="submit-btn" onclick="submitSkills('${course}','${branch}')">Submit</button>`;
+}
+
+function submitSkills(course, branch){
+    let selected = Array.from(document.querySelectorAll("#skillBox input:checked"))
+        .map(i=>i.value);
+
+    if(selected.length === 0){
+        alert("Please select at least one skill!");
+        return;
+    }
+
+    fetch("/save-skills", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({course, branch, skills:selected})
+    }).then(r=>r.json()).then(data=>{
+        alert("Skills Saved!");
+        showTrendingSkills(selected);
+    });
+}
+
+function showTrendingSkills(selectedSkills){
+    const trendingSection = document.getElementById("trendingSection");
+    trendingSection.style.display = "block";
+
+    // Filter trending skills based on user selection
+    const selectedTrendingSkills = {};
+    selectedSkills.forEach(skill => {
+        if(TRENDING_SKILLS[skill]){
+            selectedTrendingSkills[skill] = TRENDING_SKILLS[skill];
+        }
+    });
+
+    // If selected skills not in trending data, show message
+    const skillNames = Object.keys(selectedTrendingSkills);
+    const skillDemand = Object.values(selectedTrendingSkills);
+
+    if(skillNames.length === 0){
+        document.getElementById("trendingChart").style.display = "none";
+        document.getElementById("noTrendingMsg").style.display = "block";
+        return;
+    }
+
+    document.getElementById("noTrendingMsg").style.display = "none";
+    document.getElementById("trendingChart").style.display = "block";
+
+    // Display recommended jobs based on selected skills
+    displayRecommendedJobs(selectedSkills);
+    
+    // Generate NLP-based insights
+    generateNLPInsights(selectedSkills);
+
+    const ctx = document.getElementById("trendingChart").getContext("2d");
+    
+    if(trendingChart){
+        trendingChart.destroy();
+    }
+
+    trendingChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: skillNames,
+            datasets: [{
+                label: 'Market Demand (%)',
+                data: skillDemand,
+                backgroundColor: skillDemand.map(value => {
+                    if(value >= 85) return '#27ae60';  // Green - High demand
+                    if(value >= 75) return '#f39c12';  // Orange - Medium demand
+                    return '#e74c3c';                   // Red - Lower demand
+                }),
+                borderColor: '#2c3e50',
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            indexAxis: 'y',
+            plugins: {
+                legend: {
+                    display: true,
+                    labels: { font: { size: 12 } }
+                },
+                title: {
+                    display: true,
+                    text: 'Your Selected Skills - Market Trending Status',
+                    font: { size: 14, weight: 'bold' }
+                }
+            },
+            scales: {
+                x: {
+                    beginAtZero: true,
+                    max: 100,
+                    ticks: {
+                        callback: function(value) {
+                            return value + '%';
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+function displayRecommendedJobs(selectedSkills){
+    const jobListings = document.getElementById("jobListings");
+    jobListings.innerHTML = "";
+
+    // Find jobs that match selected skills
+    const recommendedJobs = JOB_LISTINGS.filter(job => {
+        return job.skills.some(skill => selectedSkills.includes(skill));
+    }).slice(0, 3);  // Show top 3 matching jobs
+
+    if(recommendedJobs.length === 0){
+        jobListings.innerHTML = "<p style='color:#7f8c8d;'>No matching jobs found for your skills. But check all openings!</p>";
+        return;
+    }
+
+    recommendedJobs.forEach(job => {
+        const jobCard = document.createElement("div");
+        jobCard.className = "job-card";
+        jobCard.innerHTML = `
+            <h4>💼 ${job.title}</h4>
+            <p><strong>Company:</strong> ${job.company}</p>
+            <p><strong>Location:</strong> ${job.location}</p>
+            <p><strong>Salary:</strong> ${job.salary}</p>
+            <p><strong>Experience:</strong> ${job.experience}</p>
+            <p><strong>Required Skills:</strong> ${job.skills.join(", ")}</p>
+            <button class="apply-job-btn" onclick="applyForJob(${job.id}, '${job.title}')">Apply Now</button>
+        `;
+        jobListings.appendChild(jobCard);
+    });
+}
+
+function viewAllJobs(){
+    const jobListings = document.getElementById("jobListings");
+    jobListings.innerHTML = "";
+
+    // Analyze job trending using NLP
+    const jobTrendingAnalysis = analyzeJobTrending(JOB_LISTINGS);
+
+    // Add trending jobs section header
+    const trendingHeader = document.createElement("div");
+    trendingHeader.style.marginBottom = "20px";
+    trendingHeader.innerHTML = `
+        <h3 style="margin-bottom:15px;">🔥 Trending Jobs Analysis (NLP-Powered)</h3>
+        <div style="background:#fff3cd; padding:12px; border-left:4px solid #ffc107; border-radius:6px; margin-bottom:15px;">
+            <p style="margin:0; font-size:14px; color:#333;">
+                📊 <strong>${jobTrendingAnalysis.topTrendingJob.title}</strong> is the most trending position!<br>
+                <span style="font-size:12px; color:#666;">Trending Score: ${jobTrendingAnalysis.topTrendingJob.trendingScore}/100 | Market Demand: ${jobTrendingAnalysis.topTrendingJob.marketDemandLevel}</span>
+            </p>
+        </div>
+    `;
+    jobListings.appendChild(trendingHeader);
+
+    // Add trending chart container
+    const chartContainer = document.createElement("div");
+    chartContainer.style.marginBottom = "25px";
+    chartContainer.innerHTML = `
+        <canvas id="jobTrendingChart" width="400" height="150"></canvas>
+    `;
+    jobListings.appendChild(chartContainer);
+
+    // Add job insights section
+    const insightsContainer = document.createElement("div");
+    insightsContainer.style.marginBottom = "20px";
+    insightsContainer.style.padding = "15px";
+    insightsContainer.style.background = "#f0f7ff";
+    insightsContainer.style.borderRadius = "8px";
+    insightsContainer.innerHTML = `
+        <h4>📈 Market Insights</h4>
+        <p style="font-size:13px; margin:8px 0; color:#333;">
+            <strong>🏆 Most In-Demand Skills Across Jobs:</strong> ${jobTrendingAnalysis.topSkills.join(", ")}<br>
+            <strong>💰 Highest Paying Position:</strong> ${jobTrendingAnalysis.highestSalaryJob.title} (${jobTrendingAnalysis.highestSalaryJob.salary})<br>
+            <strong>🚀 Best Career Growth Opportunity:</strong> ${jobTrendingAnalysis.bestGrowthJob.title}
+        </p>
+    `;
+    jobListings.appendChild(insightsContainer);
+
+    // Add all job listings
+    const allJobsLabel = document.createElement("h4");
+    allJobsLabel.textContent = "📋 All Job Openings";
+    allJobsLabel.style.marginTop = "25px";
+    allJobsLabel.style.marginBottom = "15px";
+    jobListings.appendChild(allJobsLabel);
+
+    // Sort jobs by trending score
+    const sortedJobs = [...JOB_LISTINGS].sort((a, b) => {
+        const aScore = jobTrendingAnalysis.jobScores[a.id] || 0;
+        const bScore = jobTrendingAnalysis.jobScores[b.id] || 0;
+        return bScore - aScore;
+    });
+
+    sortedJobs.forEach(job => {
+        const trendingScore = jobTrendingAnalysis.jobScores[job.id] || 0;
+        const trendingBadge = getTrendingBadge(trendingScore);
+
+        const jobCard = document.createElement("div");
+        jobCard.className = "job-card";
+        jobCard.innerHTML = `
+            <h4>💼 ${job.title} ${trendingBadge}</h4>
+            <p><strong>Company:</strong> ${job.company}</p>
+            <p><strong>Location:</strong> ${job.location}</p>
+            <p><strong>Salary:</strong> ${job.salary}</p>
+            <p><strong>Experience:</strong> ${job.experience}</p>
+            <p><strong>Required Skills:</strong> ${job.skills.join(", ")}</p>
+            <p style="font-size:12px; color:#27ae60; margin-top:8px;"><strong>📊 Trending Score: ${trendingScore}/100</strong></p>
+            <button class="apply-job-btn" onclick="applyForJob(${job.id}, '${job.title}')">Apply Now</button>
+        `;
+        jobListings.appendChild(jobCard);
+    });
+
+    // Render trending chart after DOM is ready
+    setTimeout(() => renderJobTrendingChart(jobTrendingAnalysis, sortedJobs), 100);
+}
+
+function getTrendingBadge(score) {
+    if (score >= 85) return '🔥 HOT';
+    if (score >= 75) return '📈 TRENDING';
+    if (score >= 65) return '⭐ POPULAR';
+    return '';
+}
+
+function analyzeJobTrending(jobs) {
+    // Trending factors:
+    // 1. Skills match with trending skills (weights: ML/Security highest, Cloud/Data middle, General lower)
+    // 2. Salary range (higher = more attractive = more trending)
+    // 3. Experience requirement (entry-level = higher demand = more trending)
+    // 4. Skill popularity across all jobs
+
+    const SKILL_TRENDING_WEIGHT = {
+        "Machine Learning": 10,
+        "Cybersecurity": 9.5,
+        "Ethical Hacking": 9,
+        "AWS": 8.5,
+        "Kubernetes": 8.5,
+        "Docker": 8,
+        "Data Analysis": 8,
+        "Python": 7.5,
+        "JavaScript": 7,
+        "React": 7,
+        "Node.js": 6.5,
+        "Java": 6,
+        "SQL": 6,
+        "TensorFlow": 9,
+        "Deep Learning": 9,
+        "Cloud Computing": 8,
+        "DevOps": 8,
+        "Angular": 5.5,
+        "Vue.js": 5,
+        "Django": 6,
+        "Spring": 6,
+        "MongoDB": 6
+    };
+
+    const jobScores = {};
+    let maxScore = 0;
+
+    // Calculate trending score for each job
+    jobs.forEach(job => {
+        let score = 0;
+
+        // 1. Skills trending weight
+        job.skills.forEach(skill => {
+            score += SKILL_TRENDING_WEIGHT[skill] || 5;
+        });
+
+        // 2. Salary factor (normalize to 0-20 points)
+        const salaryMatch = job.salary.match(/₹(\d+)-(\d+)/);
+        if (salaryMatch) {
+            const minSalary = parseInt(salaryMatch[1]);
+            const avgSalary = (minSalary + parseInt(salaryMatch[2])) / 2;
+            score += (avgSalary / 20) * 20; // Max 20 points for salary
+        }
+
+        // 3. Experience requirement (entry-level jobs trend higher)
+        if (job.experience.includes("0-2") || job.experience.includes("1-3")) {
+            score += 15;
+        } else if (job.experience.includes("2-4")) {
+            score += 10;
+        } else {
+            score += 5;
+        }
+
+        // Normalize to 0-100
+        jobScores[job.id] = Math.min(Math.round((score / 100) * 100), 100);
+        maxScore = Math.max(maxScore, jobScores[job.id]);
+    });
+
+    // Find top skills across all jobs
+    const skillFrequency = {};
+    jobs.forEach(job => {
+        job.skills.forEach(skill => {
+            skillFrequency[skill] = (skillFrequency[skill] || 0) + 1;
+        });
+    });
+
+    const topSkills = Object.entries(skillFrequency)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 4)
+        .map(entry => entry[0]);
+
+    // Find highest paying job
+    const highestSalaryJob = jobs.reduce((max, job) => {
+        const currentSalary = parseInt(job.salary.match(/₹\d+/)[0].slice(1));
+        const maxSalary = parseInt(max.salary.match(/₹\d+/)[0].slice(1));
+        return currentSalary > maxSalary ? job : max;
+    });
+
+    // Find best growth opportunity (Machine Learning, Cybersecurity, Cloud roles)
+    const growthKeywords = ["Machine Learning", "ML", "Cybersecurity", "Security", "Cloud", "DevOps", "AI"];
+    const bestGrowthJob = jobs.find(job =>
+        job.skills.some(skill =>
+            growthKeywords.some(keyword => skill.includes(keyword))
+        )
+    ) || jobs[0];
+
+    // Find top trending job
+    const topTrendingJobId = Object.entries(jobScores).sort((a, b) => b[1] - a[1])[0][0];
+    const topTrendingJob = jobs.find(j => j.id == topTrendingJobId);
+    topTrendingJob.trendingScore = jobScores[topTrendingJobId];
+    
+    // Determine market demand level
+    if (topTrendingJob.trendingScore >= 85) {
+        topTrendingJob.marketDemandLevel = "🔥 CRITICAL";
+    } else if (topTrendingJob.trendingScore >= 75) {
+        topTrendingJob.marketDemandLevel = "🚀 VERY HIGH";
+    } else if (topTrendingJob.trendingScore >= 65) {
+        topTrendingJob.marketDemandLevel = "📈 HIGH";
+    } else {
+        topTrendingJob.marketDemandLevel = "✓ STABLE";
+    }
+
+    return {
+        jobScores,
+        topTrendingJob,
+        topSkills,
+        highestSalaryJob,
+        bestGrowthJob
+    };
+}
+
+function renderJobTrendingChart(analysis, sortedJobs) {
+    const canvas = document.getElementById('jobTrendingChart');
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    
+    // Prepare data - top 8 jobs by trending score
+    const topJobs = sortedJobs.slice(0, 8);
+    const jobTitles = topJobs.map(j => j.title);
+    const trendingScores = topJobs.map(j => analysis.jobScores[j.id] || 0);
+    const colors = trendingScores.map(score => {
+        if (score >= 85) return '#e74c3c';  // Red - HOT
+        if (score >= 75) return '#f39c12';  // Orange - TRENDING
+        if (score >= 65) return '#3498db';  // Blue - POPULAR
+        return '#95a5a6';                   // Gray - STABLE
+    });
+
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: jobTitles,
+            datasets: [{
+                label: 'Job Trending Score',
+                data: trendingScores,
+                backgroundColor: colors,
+                borderColor: '#2c3e50',
+                borderWidth: 1,
+                borderRadius: 4
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    labels: { font: { size: 11 } }
+                },
+                title: {
+                    display: true,
+                    text: '🔥 Job Market Trending - NLP Analysis',
+                    font: { size: 13, weight: 'bold' },
+                    padding: 10
+                }
+            },
+            scales: {
+                x: {
+                    beginAtZero: true,
+                    max: 100,
+                    ticks: {
+                        callback: function(value) {
+                            return value;
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+function applyForJob(jobId, jobTitle){
+    // Open application modal and prefill job info
+    const modal = document.getElementById('applicationModal');
+    document.getElementById('appJobId').value = jobId;
+    document.getElementById('appJobTitle').textContent = jobTitle;
+    // prefill skills field with jobTitle or leave empty
+    document.getElementById('appSkills').value = '';
+    document.getElementById('applicationForm').reset();
+    modal.style.display = 'flex';
+}
+
+function closeApplicationModal(){
+    const modal = document.getElementById('applicationModal');
+    modal.style.display = 'none';
+}
+
+function submitApplication(){
+    const form = document.getElementById('applicationForm');
+    const name = form.elements['name'].value.trim();
+    const email = form.elements['email'].value.trim();
+    const qualification = form.elements['qualification'].value.trim();
+    const skills = form.elements['skills'].value.trim();
+    const jobId = form.elements['jobId'].value;
+    const jobTitle = document.getElementById('appJobTitle').textContent;
+
+    if(!name || !email){
+        alert('Please enter your name and email.');
+        return;
+    }
+
+    // Create FormData to send to backend
+    const formData = new FormData();
+    formData.append('name', name);
+    formData.append('email', email);
+    formData.append('qualification', qualification);
+    formData.append('skills', skills);
+    formData.append('jobId', jobId);
+    formData.append('jobTitle', jobTitle);
+
+    // POST to /apply-job backend route
+    fetch('/apply-job', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if(data.success){
+            alert(`✅ ${data.message}`);
+            closeApplicationModal();
+
+            // Show success note in job listings
+            const jobListings = document.getElementById('jobListings');
+            const note = document.createElement('div');
+            note.style.marginTop = '8px';
+            note.style.padding = '10px';
+            note.style.background = '#ecf9f1';
+            note.style.borderLeft = '4px solid #27ae60';
+            note.textContent = `✓ Application sent for ${jobTitle} — ${name} (${email})`;
+            jobListings.prepend(note);
+        } else {
+            alert('❌ ' + (data.message || 'Failed to submit application'));
+        }
+    })
+    .catch(error => {
+        alert('❌ Error submitting application: ' + error);
+        console.error('Error:', error);
+    });
+}
+
+// NLP-based skill recommendations with comprehensive relationships
+const SKILL_RELATIONSHIPS = {
+    "Python": {
+        skills: ["Django", "Flask", "Data Analysis", "Machine Learning", "NumPy", "Pandas"],
+        score: 10
+    },
+    "JavaScript": {
+        skills: ["React", "Node.js", "HTML", "CSS", "Vue.js", "Angular"],
+        score: 9
+    },
+    "React": {
+        skills: ["JavaScript", "Node.js", "Redux", "HTML", "CSS", "REST APIs"],
+        score: 9
+    },
+    "AWS": {
+        skills: ["Docker", "Kubernetes", "Lambda", "EC2", "S3", "RDS"],
+        score: 9
+    },
+    "Docker": {
+        skills: ["Kubernetes", "AWS", "Docker Compose", "CI/CD", "Jenkins", "DevOps"],
+        score: 8
+    },
+    "SQL": {
+        skills: ["Python", "Data Analysis", "MongoDB", "PostgreSQL", "MySQL", "Redis"],
+        score: 8
+    },
+    "Java": {
+        skills: ["Spring", "SQL", "Microservices", "Maven", "JUnit", "REST APIs"],
+        score: 8
+    },
+    "Machine Learning": {
+        skills: ["Python", "Data Analysis", "TensorFlow", "Scikit-learn", "Statistics", "Deep Learning"],
+        score: 10
+    },
+    "Data Analysis": {
+        skills: ["SQL", "Python", "Tableau", "Power BI", "Excel", "Statistics"],
+        score: 8
+    },
+    "Azure": {
+        skills: ["AWS", "Docker", "Kubernetes", "Cloud Functions", "App Service"],
+        score: 8
+    },
+    "React": {
+        skills: ["JavaScript", "Node.js", "HTML", "CSS", "Redux"],
+        score: 9
+    },
+    "HTML": {
+        skills: ["CSS", "JavaScript", "React", "Angular", "Web Design"],
+        score: 7
+    },
+    "CSS": {
+        skills: ["HTML", "JavaScript", "React", "Bootstrap", "SASS"],
+        score: 7
+    },
+    "Node.js": {
+        skills: ["JavaScript", "Express", "MongoDB", "REST APIs", "GraphQL"],
+        score: 9
+    },
+    "TensorFlow": {
+        skills: ["Machine Learning", "Python", "Deep Learning", "Keras", "NumPy"],
+        score: 9
+    },
+    "Kubernetes": {
+        skills: ["Docker", "AWS", "DevOps", "Helm", "CI/CD", "Microservices"],
+        score: 9
+    },
+    "Tableau": {
+        skills: ["Data Analysis", "SQL", "Power BI", "Excel", "Business Intelligence"],
+        score: 8
+    },
+    "Networking": {
+        skills: ["Cybersecurity", "Cryptography", "Wireshark", "TCP/IP", "Cloud"],
+        score: 8
+    },
+    "Cryptography": {
+        skills: ["Networking", "Cybersecurity", "Ethical Hacking", "Security"],
+        score: 8
+    },
+    "Docker": {
+        skills: ["Kubernetes", "AWS", "CI/CD", "Jenkins", "DevOps", "Microservices"],
+        score: 9
+    },
+    "Ethical Hacking": {
+        skills: ["Networking", "Cryptography", "Metasploit", "Wireshark", "Security"],
+        score: 9
+    }
+};
+
+const SKILL_DESCRIPTIONS = {
+    "Python": "🐍 High-level programming language | Backend development & data science | Market Demand: 95% | Salary: ₹12-20 LPA | Job Growth: 125% (5-year) | Companies: Google, Netflix, Uber, Instagram, Spotify | Used for: Web dev, AI/ML, Data Science",
+    "JavaScript": "⚡ Essential for web development | Used in 90% of websites worldwide | Market Demand: 88% | Salary: ₹10-18 LPA | Job Growth: 90% (5-year) | Companies: Facebook, Netflix, LinkedIn, Airbnb, Uber | Used for: Frontend, Backend (Node.js), Full-stack",
+    "React": "⚛️ Most popular frontend library | 70% adoption in startups | Market Demand: 85% | Salary: ₹11-19 LPA | Job Growth: 110% (5-year) | Companies: Facebook, Netflix, Instagram, Airbnb, Tesla | Used for: Web apps, Mobile apps (React Native)",
+    "AWS": "☁️ Cloud platform leading market | 32% market share globally | Market Demand: 82% | Salary: ₹14-22 LPA | Job Growth: 140% (5-year) | Companies: Amazon, Netflix, Airbnb, Spotify, Pinterest | Used for: Cloud infrastructure, Scalable apps",
+    "Docker": "🐳 Containerization tool for DevOps | 70% enterprise adoption | Market Demand: 80% | Salary: ₹12-18 LPA | Job Growth: 135% (5-year) | Companies: Google, Facebook, Microsoft, IBM, Uber | Used for: Deployment, Microservices",
+    "Machine Learning": "🤖 Growing field with exponential demand | Market Demand: 87% | Salary: ₹18-35 LPA | Job Growth: 150% (5-year - Highest) | Companies: Google, Facebook, Amazon, Apple, Microsoft | Used for: AI applications, Predictive analytics, NLP",
+    "Data Analysis": "📊 Critical for business intelligence | Market Demand: 81% | Salary: ₹12-18 LPA | Job Growth: 120% (5-year) | Companies: Amazon, Google, Microsoft, Facebook, Goldman Sachs | Skill Gap: 35% shortage in market",
+    "SQL": "🗄️ Database management essential | Known by 80% of developers | Market Demand: 78% | Salary: ₹10-16 LPA | Job Growth: 95% (5-year) | Companies: All tech companies use SQL | Every data role requires it",
+    "Java": "☕ Enterprise standard backend | Stable job opportunities | Market Demand: 75% | Salary: ₹11-19 LPA | Job Growth: 85% (5-year) | Companies: Amazon, eBay, Twitter, Google, Facebook | Used for: Enterprise apps, Android",
+    "Kubernetes": "⚙️ Container orchestration platform | 40% skill gap in market | Market Demand: 79% | Salary: ₹15-25 LPA | Job Growth: 145% (5-year - Very High) | Companies: Google, Facebook, Amazon, Microsoft | Critical for cloud-native apps",
+    "Node.js": "🟩 JavaScript runtime server-side | Perfect for real-time apps | Market Demand: 82% | Salary: ₹11-18 LPA | Job Growth: 105% (5-year) | Companies: LinkedIn, Netflix, Uber, Walmart | Used for: APIs, Real-time apps, Microservices",
+    "TensorFlow": "🧠 ML framework by Google | Industry standard for AI | Market Demand: 83% | Salary: ₹18-28 LPA | Job Growth: 155% (5-year - Fastest growing) | Companies: Google, Facebook, Tesla, Uber | Essential for AI/ML engineers",
+    "Tableau": "📈 Data visualization leader | 60% of Fortune 500 use it | Market Demand: 76% | Salary: ₹13-20 LPA | Job Growth: 100% (5-year) | Companies: Amazon, Google, Microsoft, Deloitte | Beautiful dashboards & insights",
+    "Angular": "🅰️ Frontend framework by Google | Enterprise favorite | Market Demand: 72% | Salary: ₹11-18 LPA | Job Growth: 88% (5-year) | Companies: Google, Microsoft, IBM, Samsung | Large ecosystem, Type-safe",
+    "Vue.js": "💚 Progressive framework | Easy to learn, powerful | Market Demand: 68% | Salary: ₹10-16 LPA | Job Growth: 92% (5-year) | Companies: Adobe, Xiaomi, Grammarly, Laravel | Growing adoption in startups",
+    "Django": "🐍 Python web framework | Batteries included | Market Demand: 76% | Salary: ₹11-17 LPA | Job Growth: 98% (5-year) | Companies: Instagram, Spotify, Dropbox, Pinterest | Rapid development framework",
+    "Spring": "🍃 Java enterprise framework | Industry standard backend | Market Demand: 74% | Salary: ₹12-19 LPA | Job Growth: 92% (5-year) | Companies: Amazon, Netflix, eBay, Twitter | Microservices friendly",
+    "MongoDB": "🍃 NoSQL database leader | Flexible schema | Market Demand: 78% | Salary: ₹12-18 LPA | Job Growth: 108% (5-year) | Companies: Google, Facebook, Uber, Adobe | Perfect for dynamic data",
+    "Cybersecurity": "🔒 Fastest growing IT field | Critical for all businesses | Market Demand: 90%+ | Salary: ₹15-30 LPA | Job Growth: 300% (5-year - Explosive) | Companies: All tech & finance companies | Skill Gap: 65% shortage",
+    "Cloud Computing": "☁️ Future of IT infrastructure | Essential skill for DevOps | Market Demand: 88% | Salary: ₹14-25 LPA | Job Growth: 142% (5-year) | Companies: AWS, Azure, Google Cloud providers | AWS, Azure, GCP dominate",
+    "Deep Learning": "🧠 Subset of Machine Learning | Advanced AI development | Market Demand: 86% | Salary: ₹20-32 LPA | Job Growth: 158% (5-year - Highest) | Companies: Google, Facebook, Tesla | Neural networks & AI",
+    "Data Analysis": "📊 Business intelligence & insights | Market Demand: 81% | Salary: ₹12-18 LPA | Job Growth: 120% (5-year) | Companies: Google, Amazon, Microsoft, JPMorgan | Decision-making support",
+    "Kubernetes": "⚙️ Container orchestration | Production-ready scaling | Market Demand: 79% | Salary: ₹15-25 LPA | Job Growth: 145% (5-year) | Companies: Google, Facebook, Amazon, Microsoft | DevOps essential",
+    "Ethical Hacking": "🔐 Security-focused penetration testing | Market Demand: 87% | Salary: ₹14-28 LPA | Job Growth: 145% (5-year) | Companies: Microsoft, Google, Facebook, Banks | Bug bounties available",
+    "Networking": "🌐 Network infrastructure & management | Market Demand: 76% | Salary: ₹11-18 LPA | Job Growth: 82% (5-year) | Companies: Cisco, Google, Amazon, Microsoft | Foundation for cloud",
+    "Cryptography": "🔐 Security & encryption expert | Market Demand: 82% | Salary: ₹15-26 LPA | Job Growth: 132% (5-year) | Companies: Google, Facebook, Microsoft, Banks | Essential for cybersecurity"
+};
+
+const SKILL_MARKET_VALUE = {
+    "High Impact": ["Machine Learning", "Cybersecurity", "Cloud Computing", "AWS", "Kubernetes"],
+    "Strong Demand": ["Python", "JavaScript", "React", "Docker", "SQL", "Data Analysis"],
+    "Stable Growth": ["Java", "Node.js", "Angular", "Django", "Spring"],
+    "Emerging": ["Vue.js", "GraphQL", "Microservices", "AI/ML", "Blockchain"]
+};
+
+function generateNLPInsights(selectedSkills){
+    const nlpSection = document.getElementById("nlpAnalysisSection");
+    const nlpInsights = document.getElementById("nlpInsights");
+    
+    nlpSection.style.display = "block";
+    nlpInsights.innerHTML = "";
+
+    // Analyze selected skills
+    const analysis = analyzeSkillCombination(selectedSkills);
+    
+    let insightsHTML = `
+        <h4>📈 Skill Combination Analysis</h4>
+        <div style="background:#f9f9f9; padding:15px; border-radius:8px; margin:10px 0;">
+            <p><strong>Career Path:</strong> ${analysis.careerPath}</p>
+            <p><strong>Market Demand:</strong> ${analysis.marketDemand}</p>
+            <p><strong>Average Salary Range:</strong> ${analysis.salaryRange}</p>
+            <p><strong>Job Market Growth:</strong> ${analysis.jobGrowth}</p>
+        </div>
+        
+        <h4 style="margin-top:20px;">🎯 Your Selected Skills & Market Value</h4>
+        <div style="background:#fff; padding:15px; border-radius:8px;">
+    `;
+
+    selectedSkills.slice(0, 5).forEach(skill => {
+        const description = SKILL_DESCRIPTIONS[skill] || "Valuable technical skill";
+        insightsHTML += `
+            <div style="margin:12px 0; padding:12px; background:#f0f8f0; border-left:4px solid #27ae60; border-radius:4px;">
+                <strong>✓ ${skill}</strong>
+                <p style="margin:8px 0; font-size:13px; color:#333;">${description}</p>
+            </div>
+        `;
+    });
+
+    insightsHTML += `</div>`;
+    
+    insightsHTML += `
+        <h4 style="margin-top:20px;">💡 Recommended Skills to Learn (Priority Order)</h4>
+        <div style="background:#fff; padding:15px; border-radius:8px;">
+    `;
+
+    // Get complementary skills using NLP with weighted scoring
+    const complementarySkills = getComplementarySkills(selectedSkills);
+    if(complementarySkills.length > 0){
+        complementarySkills.forEach((skill, index) => {
+            const description = SKILL_DESCRIPTIONS[skill] || "Valuable technical skill";
+            insightsHTML += `
+                <div style="margin:12px 0; padding:12px; background:#f0f7ff; border-left:4px solid #3498db; border-radius:4px;">
+                    <strong>${index + 1}. ${skill}</strong>
+                    <p style="margin:8px 0; font-size:13px; color:#333;">${description}</p>
+                </div>
+            `;
+        });
+    }
+
+    insightsHTML += `</div>`;
+
+    insightsHTML += `
+        <h4 style="margin-top:20px;">🚀 Next Steps to Boost Your Career</h4>
+        <ul style="background:#fff; padding:15px; border-radius:8px; line-height:1.8;">
+            <li>✓ Master your selected skills with real-world projects</li>
+            <li>✓ Learn recommended complementary skills to expand job opportunities</li>
+            <li>✓ Build a GitHub portfolio showcasing your projects</li>
+            <li>✓ Contribute to open-source projects in your skill areas</li>
+            <li>✓ Apply to jobs matching your skill profile</li>
+            <li>✓ Keep learning - stay updated with latest trends in your field</li>
+        </ul>
+    `;
+
+    // Add AI-powered market predictions
+    insightsHTML += generateMarketPredictions(selectedSkills, analysis.demandScore);
+
+    nlpInsights.innerHTML = insightsHTML;
+}
+
+function generateMarketPredictions(selectedSkills, demandScore){
+    let predictions = `
+        <h4 style="margin-top:20px;">🎯 AI-Powered Market Predictions & Insights</h4>
+        <div style="background:#fff; padding:15px; border-radius:8px;">
+    `;
+
+    // Salary trend analysis
+    const avgSalary = estimateSalaryRange(selectedSkills);
+    predictions += `
+        <div style="margin:12px 0; padding:12px; background:#fff9e6; border-left:4px solid #f39c12; border-radius:4px;">
+            <strong>💰 Salary Trend Analysis</strong>
+            <p style="margin:8px 0; font-size:13px; color:#333;">
+                Estimated Salary Range: <strong>${avgSalary.min}-${avgSalary.max}</strong><br>
+                Market Premium: ${avgSalary.premium}%<br>
+                5-Year Salary Growth: +${avgSalary.growth}%
+            </p>
+        </div>
+    `;
+
+    // Market opportunity analysis
+    const opportunity = analyzeMarketOpportunity(selectedSkills, demandScore);
+    predictions += `
+        <div style="margin:12px 0; padding:12px; background:#e8f8f5; border-left:4px solid #27ae60; border-radius:4px;">
+            <strong>🎯 Market Opportunity Score: ${opportunity.score}/100</strong>
+            <p style="margin:8px 0; font-size:13px; color:#333;">
+                ${opportunity.message}<br>
+                Job Availability: ${opportunity.jobAvailability}<br>
+                Competition Level: ${opportunity.competition}
+            </p>
+        </div>
+    `;
+
+    // Future skill trends
+    const trends = predictFutureTrends(selectedSkills);
+    predictions += `
+        <div style="margin:12px 0; padding:12px; background:#f0f7ff; border-left:4px solid #3498db; border-radius:4px;">
+            <strong>📡 Future Technology Trends (2025-2027)</strong>
+            <p style="margin:8px 0; font-size:13px; color:#333;">
+                ${trends.forecast}<br>
+                Recommended Future Learning: ${trends.futureLearning}
+            </p>
+        </div>
+    `;
+
+    predictions += `</div>`;
+    return predictions;
+}
+
+function estimateSalaryRange(selectedSkills){
+    const salaryMultipliers = {
+        "Machine Learning": 1.8,
+        "Cybersecurity": 1.7,
+        "Cloud Computing": 1.6,
+        "AWS": 1.5,
+        "Kubernetes": 1.5,
+        "Deep Learning": 1.85,
+        "TensorFlow": 1.75,
+        "Data Analysis": 1.3,
+        "Python": 1.4,
+        "Node.js": 1.35,
+        "React": 1.3,
+        "Docker": 1.45,
+        "DevOps": 1.5,
+        "Ethical Hacking": 1.6
+    };
+
+    let totalMultiplier = 1;
+    selectedSkills.forEach(skill => {
+        if(salaryMultipliers[skill]){
+            totalMultiplier *= salaryMultipliers[skill];
+        }
+    });
+
+    const baseMin = 10, baseMax = 20;
+    const calcMin = Math.round(baseMin * Math.min(totalMultiplier, 3.2));
+    const calcMax = Math.round(baseMax * Math.min(totalMultiplier, 3.2));
+    const premium = Math.round((totalMultiplier - 1) * 100);
+    const growth = 15 + Math.round(premium * 0.5);
+
+    return {
+        min: `₹${calcMin}`,
+        max: `₹${calcMax}`,
+        premium: premium > 0 ? `+${premium}%` : "0%",
+        growth: growth
+    };
+}
+
+function analyzeMarketOpportunity(selectedSkills, demandScore){
+    let score = demandScore || 75;
+    let message = "";
+    let jobAvailability = "";
+    let competition = "";
+
+    if(score >= 93){
+        message = "🔥 CRITICAL SHORTAGE - You're learning the most in-demand skills! Job market is extremely hot.";
+        jobAvailability = "📊 Very High (1000s of openings across India)";
+        competition = "🟢 Low - High demand, fewer skilled professionals";
+    } else if(score >= 88){
+        message = "🚀 EXCELLENT OPPORTUNITY - Strong market demand with good salary growth prospects.";
+        jobAvailability = "📊 High (500-1000s of openings)";
+        competition = "🟢 Low to Medium - Good opportunities available";
+    } else if(score >= 80){
+        message = "📈 GOOD OPPORTUNITY - Solid market with healthy job growth and career progression.";
+        jobAvailability = "📊 Medium-High (300-500 openings)";
+        competition = "🟡 Medium - Moderate competition";
+    } else {
+        message = "✓ STABLE OPPORTUNITY - Consistent demand with reliable career prospects.";
+        jobAvailability = "📊 Medium (100-300 openings)";
+        competition = "🟠 Medium-High - Higher competition";
+    }
+
+    return { score, message, jobAvailability, competition };
+}
+
+function predictFutureTrends(selectedSkills){
+    const hasMachineLearning = selectedSkills.some(s => ["Machine Learning", "Deep Learning", "TensorFlow"].includes(s));
+    const hasCloud = selectedSkills.some(s => ["AWS", "Azure", "Google Cloud", "Cloud Computing"].includes(s));
+    const hasSecurity = selectedSkills.some(s => ["Cybersecurity", "Ethical Hacking"].includes(s));
+    const hasDevOps = selectedSkills.some(s => ["Docker", "Kubernetes", "DevOps"].includes(s));
+
+    let forecast = "Key trends shaping the industry: ";
+    let futureLearning = "";
+
+    const trends = [];
+    if(hasMachineLearning) trends.push("✓ AI/ML dominance will continue");
+    if(hasCloud) trends.push("✓ Cloud-native architectures growing");
+    if(hasSecurity) trends.push("✓ Zero-trust security adoption");
+    if(hasDevOps) trends.push("✓ Infrastructure as Code (IaC)");
+
+    forecast += trends.join(" | ");
+
+    if(!hasMachineLearning) futureLearning += "AI/ML, ";
+    if(!hasCloud) futureLearning += "Cloud Platforms, ";
+    if(!hasSecurity) futureLearning += "Cybersecurity, ";
+    if(!hasDevOps) futureLearning += "DevOps/Kubernetes";
+
+    return {
+        forecast: forecast || "All major industry trends covered by your skills!",
+        futureLearning: futureLearning.slice(0, -2) || "You're already ahead of the curve!"
+    };
+}
+
+function analyzeSkillCombination(selectedSkills){
+    let careerPath = "Full-Stack Developer";
+    let marketDemand = "Very High";
+    let salaryRange = "₹10-20 LPA";
+    let jobGrowth = "Strong growth projected";
+    let demandScore = 0;
+
+    // NLP-based analysis with AI/ML scoring
+    const hasPython = selectedSkills.some(s => s.includes("Python"));
+    const hasJavaScript = selectedSkills.some(s => s.includes("JavaScript"));
+    const hasCloud = selectedSkills.some(s => ["AWS", "Azure", "Google Cloud"].includes(s));
+    const hasML = selectedSkills.some(s => ["Machine Learning", "Data Analysis", "TensorFlow", "Deep Learning"].includes(s));
+    const hasDevOps = selectedSkills.some(s => ["Docker", "Kubernetes"].includes(s));
+    const hasSecurity = selectedSkills.some(s => ["Cybersecurity", "Ethical Hacking", "Cryptography"].includes(s));
+    const hasDatabase = selectedSkills.some(s => ["SQL", "MongoDB"].includes(s));
+
+    // AI/ML-powered skill combination scoring
+    if(hasML && hasPython){
+        careerPath = "🤖 Data Scientist / ML Engineer";
+        salaryRange = "₹18-35 LPA";
+        jobGrowth = "🚀 Explosive - 150% (5-year) HIGHEST DEMAND";
+        demandScore = 95;
+    } else if(hasML && hasCloud){
+        careerPath = "🤖 ML Ops / Cloud ML Engineer";
+        salaryRange = "₹20-32 LPA";
+        jobGrowth = "🚀 Explosive - 155% (5-year)";
+        demandScore = 94;
+    } else if(hasCloud && hasDevOps && hasDatabase){
+        careerPath = "⚙️ DevOps / Cloud Architect";
+        salaryRange = "₹16-28 LPA";
+        jobGrowth = "🚀 Very High - 145% (5-year)";
+        demandScore = 92;
+    } else if(hasSecurity){
+        careerPath = "🔒 Cybersecurity Specialist";
+        salaryRange = "₹15-30 LPA";
+        jobGrowth = "🚀 Explosive - 300% (5-year) CRITICAL SHORTAGE";
+        demandScore = 96;
+    } else if(hasJavaScript && selectedSkills.some(s => ["React", "Node.js"].includes(s)) && hasCloud){
+        careerPath = "🌐 Full-Stack Cloud Developer";
+        salaryRange = "₹14-24 LPA";
+        jobGrowth = "📈 High - 110% (5-year)";
+        demandScore = 88;
+    } else if(hasJavaScript && selectedSkills.some(s => ["React", "Node.js"].includes(s))){
+        careerPath = "🌐 Full-Stack Web Developer";
+        salaryRange = "₹11-20 LPA";
+        jobGrowth = "📈 High - 105% (5-year)";
+        demandScore = 85;
+    } else if(hasPython && hasCloud){
+        careerPath = "☁️ Cloud Developer / Python Engineer";
+        salaryRange = "₹15-24 LPA";
+        jobGrowth = "📈 High - 130% (5-year)";
+        demandScore = 87;
+    } else if(hasDatabase && hasPython){
+        careerPath = "📊 Data Engineer";
+        salaryRange = "₹14-22 LPA";
+        jobGrowth = "📈 High - 125% (5-year)";
+        demandScore = 86;
+    }
+
+    // Dynamic market demand based on demand score
+    if(demandScore >= 93) marketDemand = "🔥 CRITICAL SHORTAGE - Highest Priority";
+    else if(demandScore >= 88) marketDemand = "🚀 VERY HIGH DEMAND - Excellent opportunity";
+    else if(demandScore >= 80) marketDemand = "📈 HIGH DEMAND - Good opportunity";
+    else marketDemand = "✓ STABLE DEMAND";
+
+    return {
+        careerPath,
+        marketDemand,
+        salaryRange,
+        jobGrowth,
+        demandScore
+    };
+}
+
+function getComplementarySkills(selectedSkills){
+    const recommended = new Map();
+
+    selectedSkills.forEach(skill => {
+        if(SKILL_RELATIONSHIPS[skill]){
+            SKILL_RELATIONSHIPS[skill].skills.forEach(relatedSkill => {
+                if(!selectedSkills.includes(relatedSkill)){
+                    const currentScore = recommended.get(relatedSkill) || 0;
+                    recommended.set(relatedSkill, currentScore + SKILL_RELATIONSHIPS[skill].score);
+                }
+            });
+        }
+    });
+
+    // Sort by score and return top 8
+    return Array.from(recommended.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 8)
+        .map(entry => entry[0]);
+}
+
+function displaySkillInsights(selectedSkills){
+    const nlpInsights = document.getElementById("nlpInsights");
+    
+    // Get complementary skills
+    const complementarySkills = getComplementarySkills(selectedSkills);
+    
+    let insightsHTML = `<h4 style="margin-top:20px;">💡 Recommended Skills to Learn (in priority order)</h4>`;
+    insightsHTML += `<div style="background:#fff; padding:15px; border-radius:8px; margin:10px 0;">`;
+    
+    complementarySkills.forEach((skill, index) => {
+        const description = SKILL_DESCRIPTIONS[skill] || "Valuable technical skill";
+        insightsHTML += `
+            <div style="margin:12px 0; padding:10px; background:#f9f9f9; border-left:4px solid #3498db; border-radius:4px;">
+                <strong>${index + 1}. ${skill}</strong>
+                <p style="margin:5px 0; font-size:13px; color:#555;">${description}</p>
+            </div>
+        `;
+    });
+    
+    insightsHTML += `</div>`;
+    
+    // Update the complementary skills section
+    const existingComplementary = nlpInsights.querySelector('[data-section="complementary"]');
+    if(existingComplementary){
+        existingComplementary.innerHTML = insightsHTML;
+    }
+}
+// Application Modal HTML will be appended below
+</script>
+
+<!-- Application Modal -->
+<div id="applicationModal" class="modal-overlay" role="dialog" aria-modal="true" style="display:none;">
+    <div class="modal" role="document">
+        <h3>Apply for Job</h3>
+        <p><strong>Position:</strong> <span id="appJobTitle"></span></p>
+        <form id="applicationForm" onsubmit="event.preventDefault(); submitApplication();">
+            <input type="hidden" id="appJobId" name="jobId">
+            <div class="form-row">
+                <div style="flex:1">
+                    <label for="appName">Full name</label>
+                    <input id="appName" name="name" type="text" placeholder="Your full name">
+                </div>
+                <div style="flex:1">
+                    <label for="appEmail">Email</label>
+                    <input id="appEmail" name="email" type="email" placeholder="you@example.com">
+                </div>
+            </div>
+
+            <div style="margin-bottom:10px">
+                <label for="appQualification">Highest qualification</label>
+                <input id="appQualification" name="qualification" type="text" placeholder="e.g., B.Tech Computer Science">
+            </div>
+
+            <div style="margin-bottom:10px">
+                <label for="appSkills">Skills (comma separated)</label>
+                <textarea id="appSkills" name="skills" rows="2" placeholder="e.g., Python, ML, TensorFlow"></textarea>
+            </div>
+
+            <div style="margin-bottom:6px">
+                <label for="appResume">Upload Resume (PDF)</label>
+                <input id="appResume" name="resume" type="file" accept=".pdf,.doc,.docx">
+            </div>
+
+            <div class="small-note">Note: resume upload is only simulated in this demo and won't be sent to a server.</div>
+
+            <div class="actions">
+                <button type="button" class="btn btn-secondary" onclick="closeApplicationModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Submit Application</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+</body>
+</html>
